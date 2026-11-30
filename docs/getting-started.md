@@ -123,11 +123,11 @@ Once everything is running:
    - `GET /heatmap` — returns heatmap data points
    - `GET /commute` — returns commute-related data
 
-Requests to protected routes require an `x-api-key` header:
+These data routes are public and rate-limited. Only administrative routes need an API key, sent as a bearer token from a server or terminal, never from the browser:
 
 ```http
-GET /heatmap
-x-api-key: your-generated-api-key
+POST /api/scrape/jobsch
+Authorization: Bearer your-generated-api-key
 ```
 
 ---
@@ -135,7 +135,7 @@ x-api-key: your-generated-api-key
 ## Common Next Steps
 
 - **Add company data** — Populate `seed-data.ts` with real Swiss tech company entries and re-run the seed script.
-- **Run the job scraper** — `backend/src/scrapers/jobsch.ts` exports a `scrapeJobsCh` function for pulling job listings. Integrate it into a scheduled task or run it manually.
+- **Run the job scraper** — The backend runs `scrapeJobsCh` (`backend/src/scrapers/jobsch.ts`) on the `JOBSCH_SCRAPE_CRON` schedule, nightly at 03:00 Zurich time by default. Set `JOBSCH_SCRAPE_CRON=off` to disable it locally, or trigger a run with `POST /api/scrape/jobsch` and an API key.
 - **Check company websites** — Use `backend/src/scripts/check-websites.ts` to validate that company URLs in your dataset are reachable.
 - **Customize the map** — The frontend map state is managed via `useMapStore` in `frontend/src/store/mapStore.ts` (Zustand or similar). Extend the store to add filters, layers, or UI state.
 - **Configure the frontend proxy** — Review `frontend/vite.config.ts` to ensure the dev server correctly proxies API requests to the backend.
