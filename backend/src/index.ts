@@ -10,6 +10,7 @@ import heatmapRouter from './routes/heatmap';
 import commuteRouter from './routes/commute';
 import statsRouter from './routes/stats';
 import { scrapeJobsCh } from './scrapers/jobsch';
+import { createExclusiveScrape, scheduleJobsChScrape } from './scrapers/jobschSchedule';
 import { requireApiKey } from './middleware/apiKey';
 import { publicApiLimiter } from './middleware/rateLimit';
 
@@ -31,12 +32,18 @@ app.use('/api/heatmap', heatmapRouter);
 app.use('/api/commute', commuteRouter);
 app.use('/api/stats', statsRouter);
 
-// ─── Manual Scraper Triggers (protected by API key) ────────────────────────────
-app.post('/api/scrape/jobsch', requireApiKey, async (_req, res) => {
+// ─── Scraper Triggers ──────────────────────────────────────────────────────────
+// Scrapes run server-side on a schedule; the manual trigger is for operators holding an API key.
+// Both share one lock so a manual run never overlaps a scheduled one.
+const triggerJobsChScrape = createExclusiveScrape('Jobs.ch', scrapeJobsCh);
+scheduleJobsChScrape(process.env.JOBSCH_SCRAPE_CRON, triggerJobsChScrape);
+
+app.post('/api/scrape/jobsch', requireApiKey, (_req, res) => {
+    if (triggerJobsChScrape() === 'already-running') {
+        res.status(409).json({ message: 'Jobs.ch scraper is already running.' });
+        return;
+    }
     console.log('\n🚀 Scrape triggered: Jobs.ch');
-    scrapeJobsCh()
-        .then((result) => console.log('Jobs.ch done', result))
-        .catch(console.error);
     res.json({ message: 'Jobs.ch scraper started — check server logs for progress.' });
 });
 
