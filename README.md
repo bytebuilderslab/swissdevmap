@@ -151,6 +151,9 @@ NODE_ENV=development
 # Backend port
 PORT=3001
 
+# Jobs.ch scrape schedule (cron, Europe/Zurich); `off` disables it
+JOBSCH_SCRAPE_CRON=0 3 * * *
+
 # Mapbox token (for commute geocoding)
 VITE_MAPBOX_TOKEN=pk.your_token_here
 
@@ -230,7 +233,7 @@ Accepts a start address and travel parameters, returns an array of company IDs r
 
 ### `POST /api/scrape/jobsch`
 
-Triggers the Jobs.ch scraper.
+Manually triggers the Jobs.ch scraper. Requires `Authorization: Bearer <api-key>` and is meant for operators, not the frontend. The backend already runs this scrape on the `JOBSCH_SCRAPE_CRON` schedule (default nightly at 03:00 Zurich time). Returns `409` if a scrape is already running.
 
 ### `GET /health`
 

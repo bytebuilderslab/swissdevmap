@@ -109,17 +109,17 @@ router.get('/protected-endpoint', requireApiKey, (req, res) => {
 **File:** `backend/src/scrapers/jobsch.ts`
 
 ```ts
-function scrapeJobsCh(): void
+function scrapeJobsCh(): Promise<{ scraped: number }>
 ```
 
-Triggers a scrape of job listings from jobs.ch. This function initiates the scraping process and does not return a value. Called once at application startup from `index.ts`. Invoke it on a schedule or manually to fetch and process the latest job postings from that source.
+Scrapes job listings from jobs.ch and resolves with the number of companies enriched. `index.ts` runs it through `scheduleJobsChScrape` (`backend/src/scrapers/jobschSchedule.ts`) on the `JOBSCH_SCRAPE_CRON` schedule and from `POST /api/scrape/jobsch`; both share one lock, so runs never overlap.
 
 **Usage:**
 
 ```ts
 import { scrapeJobsCh } from './scrapers/jobsch';
 
-scrapeJobsCh();
+await scrapeJobsCh();
 ```
 
 ---

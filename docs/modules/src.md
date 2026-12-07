@@ -40,7 +40,7 @@ Bootstraps the Express application. Registers the following:
 - **CORS** middleware
 - **Routes**: `/companies`, `/heatmap`, `/commute`
 - **Rate limiting** for public frontend API routes and API key middleware for administrative endpoints
-- **Scraper initialization** (`scrapeJobsCh`) on startup
+- **Scraper schedule** (`scheduleJobsChScrape`), which runs `scrapeJobsCh` on the `JOBSCH_SCRAPE_CRON` schedule
 
 ---
 
@@ -114,9 +114,13 @@ All route files create an Express `Router` and query the database pool.
 
 ### `jobsch.ts`
 
-**`scrapeJobsCh(): void`**
+**`scrapeJobsCh(): Promise<{ scraped: number }>`**
 
-Scrapes job listings from [jobs.ch](https://www.jobs.ch) using `axios` and `cheerio`, then persists results to the database via the pool. Called once at application startup from `index.ts`.
+Scrapes job listings from [jobs.ch](https://www.jobs.ch) using `axios` and `cheerio`, then persists results to the database via the pool.
+
+### `jobschSchedule.ts`
+
+**`scheduleJobsChScrape(cronExpression, trigger)`** schedules the scrape with `node-cron` (default `0 3 * * *`, Europe/Zurich; `off` disables it; an invalid expression throws at startup). **`createExclusiveScrape(name, scrape)`** returns a trigger that skips a run while one is in flight and logs failures; the cron tick and `POST /api/scrape/jobsch` share it.
 
 ---
 
